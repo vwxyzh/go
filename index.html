@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3eb">
+  <meta name="description" content="弈间：无需联网的单人围棋，和电脑下一局。">
+  <title>弈间 · 单人围棋</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="engine.js" defer></script>
+  <script src="play.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="wordmark">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M8 4v20M20 4v20M4 8h20M4 20h20" stroke="currentColor" stroke-width="1" opacity=".6"/>
+            <circle cx="8" cy="8" r="3.8" fill="currentColor"/>
+            <circle cx="20" cy="20" r="3.6" fill="#254637" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </span>
+        <span>弈间</span>
+        <span class="brand-roman" aria-hidden="true">YIJIAN</span>
+      </div>
+      <button class="button rules-button" id="rules-button" type="button" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13a1 1 0 0 1 1 1v15H6.5A2.5 2.5 0 0 1 4 17.5V5a1 1 0 0 1 1-1Zm14 11H6.5A2.5 2.5 0 0 0 4 17.5M8 8h7m-7 3h5"/></svg>
+        玩法说明
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">THE GAME OF GO</p>
+        <h1>一局围棋<span class="title-dot" aria-hidden="true"></span></h1>
+        <p class="intro-text">黑白之间，落子有声。与电脑下一局围棋。</p>
+      </div>
+      <span class="mode-badge">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8m-4-3.5V20"/></svg>
+        人机对弈
+      </span>
+    </div>
+
+    <div class="layout">
+      <section class="panel board-panel" aria-label="棋盘">
+        <div class="board-header">
+          <div class="turn-info" role="status" aria-atomic="true">
+            <span class="turn-stone" id="turn-stone" data-stone="1" aria-hidden="true"></span>
+            <div>
+              <h2 id="turn-heading">轮到你了</h2>
+              <p id="turn-detail">你执黑，先落子</p>
+            </div>
+          </div>
+          <div class="board-meta">
+            <span id="board-size">9 路</span>
+            <span class="move-count" id="move-count">第 1 手</span>
+          </div>
+        </div>
+
+        <div class="board" id="board">
+          <svg class="board-lines" id="board-lines" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+          <div class="intersections" id="intersections" role="grid" aria-label="9 路棋盘"></div>
+        </div>
+
+        <div class="board-footer">
+          <span class="board-guide">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 11.5v4m0-7h.01"/></svg>
+            <span id="board-hint" role="status">点击交叉点落子</span>
+          </span>
+          <span id="last-move">暂无落子</span>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="对局信息和设置">
+        <section class="panel side-panel" aria-labelledby="match-heading">
+          <div class="panel-heading">
+            <h2 id="match-heading">对局信息</h2>
+            <span class="match-state" id="match-state">进行中</span>
+          </div>
+
+          <div class="players">
+            <div class="player is-current" id="human-player">
+              <span class="player-stone" id="human-stone" data-stone="1" aria-hidden="true"></span>
+              <div class="player-name">
+                <strong>你</strong>
+                <span id="human-color">黑棋 · 先行</span>
+              </div>
+              <span class="capture-count"><strong id="human-captures">0</strong><span>提子</span></span>
+            </div>
+            <div class="player" id="computer-player">
+              <span class="player-stone" id="computer-stone" data-stone="2" aria-hidden="true"></span>
+              <div class="player-name">
+                <strong>电脑</strong>
+                <span id="computer-color">白棋 · 标准</span>
+              </div>
+              <span class="capture-count"><strong id="computer-captures">0</strong><span>提子</span></span>
+            </div>
+          </div>
+
+          <div class="button-row match-actions">
+            <button id="undo-button" class="button" type="button" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 4 10l4 4m-4-4h10a5 5 0 0 1 0 10h-3"/></svg>
+              悔棋
+            </button>
+            <button id="pass-button" class="button" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6 6 6-6 6m10-12v12"/></svg>
+              停一手
+            </button>
+          </div>
+          <p class="panel-note">双方连续停一手后，进入计分。</p>
+        </section>
+
+        <section class="panel side-panel scoring-panel" id="scoring-panel" aria-labelledby="score-heading" hidden>
+          <div class="panel-heading">
+            <h2 id="score-heading">终局计分</h2>
+          </div>
+          <p class="score-intro" id="score-intro">在棋盘上点选棋子，标记或取消标记整串死子。</p>
+          <div class="scores">
+            <div class="score-card">
+              <span class="score-color"><span data-stone="1" aria-hidden="true"></span>黑棋</span>
+              <strong class="score-total" id="black-total">0</strong>
+              <span class="score-breakdown" id="black-breakdown"></span>
+            </div>
+            <div class="score-card">
+              <span class="score-color"><span data-stone="2" aria-hidden="true"></span>白棋</span>
+              <strong class="score-total" id="white-total">7.5</strong>
+              <span class="score-breakdown" id="white-breakdown"></span>
+            </div>
+          </div>
+          <p class="panel-note" id="score-note"></p>
+          <div class="button-row score-actions">
+            <button class="button" id="resume-button" type="button">继续对弈</button>
+            <button class="button button-primary" id="score-button" type="button">确认结果</button>
+          </div>
+        </section>
+
+        <section class="panel side-panel setup-panel" aria-labelledby="setup-heading">
+          <div class="panel-heading">
+            <h2 id="setup-heading">新对局</h2>
+          </div>
+          <form id="setup-form">
+            <div class="settings">
+              <div class="setting">
+                <span class="setting-label" id="size-label">棋盘</span>
+                <div class="segmented" role="group" aria-labelledby="size-label">
+                  <label><input type="radio" name="size" value="9" checked><span>9 路</span></label>
+                  <label><input type="radio" name="size" value="13"><span>13 路</span></label>
+                  <label><input type="radio" name="size" value="19"><span>19 路</span></label>
+                </div>
+              </div>
+              <div class="setting">
+                <span class="setting-label" id="level-label">难度</span>
+                <div class="segmented" role="group" aria-labelledby="level-label">
+                  <label><input type="radio" name="level" value="relaxed"><span>入门</span></label>
+                  <label><input type="radio" name="level" value="standard" checked><span>标准</span></label>
+                </div>
+              </div>
+              <div class="setting">
+                <span class="setting-label" id="color-label">执棋</span>
+                <div class="segmented" role="group" aria-labelledby="color-label">
+                  <label><input type="radio" name="color" value="1" checked><span>执黑</span></label>
+                  <label><input type="radio" name="color" value="2"><span>执白</span></label>
+                </div>
+              </div>
+            </div>
+            <button class="button button-primary new-game" type="submit">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              开始新对局
+            </button>
+          </form>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>数子法<span class="footer-separator">·</span>白贴 7.5 分</span>
+      <span>本地运行<span class="footer-separator">·</span>无需联网</span>
+    </footer>
+  </main>
+
+  <dialog class="rules-dialog" id="rules-dialog" aria-labelledby="rules-heading">
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">HOW TO PLAY</p>
+        <h2 id="rules-heading">玩法说明</h2>
+      </div>
+      <form method="dialog">
+        <button class="button icon-button" type="submit" aria-label="关闭玩法说明" autofocus>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </form>
+    </div>
+    <dl class="rules-list">
+      <dt>落子与提子</dt>
+      <dd>黑先白后，轮流在空的交叉点落子。横竖相连的同色棋子是一串；这一串四周相邻的空点叫作气。对方的棋子没有气时会被提走。</dd>
+      <dt>禁入点与打劫</dt>
+      <dd>提子后，自己刚下的那串棋仍然没有气，就不能落子。落子也不能让棋盘回到此前出现过的局面。</dd>
+      <dt>停一手与计分</dt>
+      <dd>双方连续停一手就进入计分。如果你在自己的回合接连两次停一手，电脑也会停一手同意收官。此时可以点击棋子标记整串死子，再确认结果。</dd>
+      <dt>数子法</dt>
+      <dd>每方的分数等于盘上的活子加上自己围住的空点。死子不计入盘面，提子不另得分，白棋另加 7.5 分。</dd>
+      <dt>键盘操作</dt>
+      <dd>按 Tab 进入棋盘，用方向键选点，按回车或空格落子。棋子中的小圆环表示上一手。</dd>
+    </dl>
+  </dialog>
+  <noscript><p class="no-script">请启用 JavaScript 后再打开棋盘。</p></noscript>
+</body>
+</html>
